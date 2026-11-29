@@ -1,18 +1,39 @@
 
-# Enterprise Document Intelligence & Hybrid RAG Engine
+# Python environment
+venv/
+.venv/
 
-An enterprise document intelligence platform combining dense vector embeddings and lexical search for intelligent document retrieval and question answering.
+# Python cache
+__pycache__/
+*.pyc
 
-## Tech Stack
-- Python
-- FastAPI
-- PostgreSQL
-- pgvector
-- Sentence Transformers
-- React
+# Secrets and environment variables
+.env
+.env.local
 
-## Project Status
-Under Development
+# Local vector database and uploaded documents
+data/chroma_db/
+data/uploads/
 
-## Objective
-Build a secure document intelligence platform with hybrid retrieval, contextual AI answers and source citations.
+# Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Local database and uploaded files
+data/chroma_db/
+data/uploads/
+
+# Environment secrets
+.env
+.env.local
