@@ -23,6 +23,8 @@ from .parser import extract_pdf_pages
 from .chunker import create_semantic_chunks, generate_embeddings
 from .vector_store import index_chunks_to_db, query_vector_db
 from .llm import generate_rag_response
+from .tasks import celery_app, process_pdf_async
+from celery.result import AsyncResult
 
 
 app = FastAPI(
@@ -126,6 +128,94 @@ async def upload_document(file: UploadFile = File(...)):
             temp_file_path.unlink()
 
         await file.close()
+
+
+@app.post("/api/upload-async", status_code=202)
+async def upload_document_async(file: UploadFile = File(...)):
+    """Save a PDF and send it to Celery for background processing."""
+
+    if not file.filename:
+        raise HTTPException(
+            status_code=400,
+            detail="Filename is required.",
+        )
+
+    if Path(file.filename).suffix.lower() != ".pdf":
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF files are supported.",
+        )
+
+    upload_dir = PROJECT_ROOT / "data" / "uploads"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+
+    document_id = uuid.uuid4().hex
+    temp_file_path = upload_dir / f"{document_id}.pdf"
+
+    try:
+        with temp_file_path.open("wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        # Submit the PDF-processing job to Celery.
+        task = process_pdf_async.delay(
+            str(temp_file_path),
+            document_id,
+        )
+
+        return {
+            "filename": file.filename,
+            "document_id": document_id,
+            "task_id": task.id,
+            "status": "queued",
+            "message": "PDF uploaded. Background processing has been queued.",
+        }
+
+    except Exception as e:
+        if temp_file_path.exists():
+            temp_file_path.unlink()
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to queue PDF processing: {str(e)}",
+        )
+
+    finally:
+        await file.close()
+
+
+@app.get("/api/task-status/{task_id}")
+def get_task_status(task_id: str):
+    """Check the progress or result of a Celery task."""
+
+    task = AsyncResult(task_id, app=celery_app)
+
+    response = {
+        "task_id": task_id,
+        "state": task.state,
+    }
+
+    if task.state == "PROCESSING":
+        response["message"] = task.info.get(
+            "status",
+            "Processing PDF...",
+        )
+
+    elif task.state == "SUCCESS":
+        response["message"] = "PDF processed successfully."
+        response["result"] = task.result
+
+    elif task.state == "FAILURE":
+        response["message"] = "PDF processing failed."
+        response["error"] = str(task.result)
+
+    elif task.state == "PENDING":
+        response["message"] = "Task is waiting in the queue."
+
+    elif task.state == "STARTED":
+        response["message"] = "Task has started."
+
+    return response
+
 
 
 @app.post("/api/query")

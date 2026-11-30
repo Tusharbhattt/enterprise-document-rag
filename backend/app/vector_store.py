@@ -22,17 +22,23 @@ collection = chroma_client.get_or_create_collection(
 )
 
 
-def index_chunks_to_db(chunks):
+def index_chunks_to_db(chunks, document_id=None):
     """Store embedded text chunks in ChromaDB."""
 
     if not chunks:
         print("No chunks available to index.")
         return
 
-    ids = [
-        f"chunk_{chunk['chunk_id']}"
-        for chunk in chunks
-    ]
+    if document_id:
+        ids = [
+            f"{document_id}_chunk_{chunk['chunk_id']}"
+            for chunk in chunks
+        ]
+    else:
+        ids = [
+            f"chunk_{chunk['chunk_id']}"
+            for chunk in chunks
+        ]
 
     documents = [
         chunk["text"]
