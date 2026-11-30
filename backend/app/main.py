@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import shutil
 import uuid
+from .hybrid_search import hybrid_search
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,10 +19,10 @@ if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
 
-from parser import extract_pdf_pages
-from chunker import create_semantic_chunks, generate_embeddings
-from vector_store import index_chunks_to_db, query_vector_db
-from llm import generate_rag_response
+from .parser import extract_pdf_pages
+from .chunker import create_semantic_chunks, generate_embeddings
+from .vector_store import index_chunks_to_db, query_vector_db
+from .llm import generate_rag_response
 
 
 app = FastAPI(
@@ -138,9 +139,9 @@ def query_document(request: QueryRequest):
         )
 
     try:
-        retrieved_chunks = query_vector_db(
+        retrieved_chunks = hybrid_search(
             request.query,
-            n_results=request.top_k,
+            top_n=request.top_k,
         )
 
         response_data = generate_rag_response(

@@ -2,7 +2,7 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from sentence_transformers import SentenceTransformer
 
-from parser import extract_pdf_pages
+from .parser import extract_pdf_pages
 
 
 # Load the embedding model.

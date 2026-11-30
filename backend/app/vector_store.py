@@ -3,9 +3,8 @@ from pathlib import Path
 
 import chromadb
 
-from parser import extract_pdf_pages
-from chunker import create_semantic_chunks, generate_embeddings, embedding_model
-
+from .parser import extract_pdf_pages
+from .chunker import create_semantic_chunks, generate_embeddings, embedding_model
 
 # Project root: enterprise-document-rag
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
