@@ -4,6 +4,7 @@ import sys
 import shutil
 import uuid
 from .hybrid_search import hybrid_search
+from .reranker import rerank_chunks
 
 from fastapi import FastAPI, File, HTTPException, UploadFile, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -252,9 +253,14 @@ def query_document(request_data: QueryRequest, request: Request):
             return cached_result
 
         # 3. Cache miss: run hybrid retrieval.
-        retrieved_chunks = hybrid_search(
+        # Step 1: Retrieve a larger candidate pool using hybrid search
+        candidate_chunks = hybrid_search(query_str, top_n=12)
+
+        # Step 2: Rerank candidates using the cross-encoder
+        retrieved_chunks = rerank_chunks(
             query_str,
-            top_n=request_data.top_k,
+            candidate_chunks,
+            top_k=request_data.top_k,
         )
 
         # 4. Generate the RAG response.
