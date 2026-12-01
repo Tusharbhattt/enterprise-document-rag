@@ -5,7 +5,7 @@ import shutil
 import uuid
 from .hybrid_search import hybrid_search
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -25,6 +25,8 @@ from .vector_store import index_chunks_to_db, query_vector_db
 from .llm import generate_rag_response
 from .tasks import celery_app, process_pdf_async
 from celery.result import AsyncResult
+from .cache import get_cached_response, set_cached_response
+from .rate_limiter import check_rate_limit
 
 
 app = FastAPI(
@@ -218,31 +220,63 @@ def get_task_status(task_id: str):
 
 
 
-@app.post("/api/query")
-def query_document(request: QueryRequest):
-    """Retrieve document chunks and return a mock RAG response."""
 
-    if not request.query.strip():
+@app.post("/api/query")
+def query_document(request_data: QueryRequest, request: Request):
+    """Query documents with Redis caching and rate limiting."""
+
+    # 1. Enforce rate limit: 10 queries per IP per 60 seconds.
+    check_rate_limit(
+        request,
+        max_requests=10,
+        window_seconds=60,
+    )
+
+    query_str = request_data.query.strip()
+
+    if not query_str:
         raise HTTPException(
             status_code=400,
             detail="Query cannot be empty.",
         )
 
     try:
-        retrieved_chunks = hybrid_search(
-            request.query,
-            top_n=request.top_k,
+        # 2. Check Redis cache first.
+        cached_result = get_cached_response(
+            query_str,
+            request_data.top_k,
         )
 
+        if cached_result is not None:
+            cached_result["cached"] = True
+            return cached_result
+
+        # 3. Cache miss: run hybrid retrieval.
+        retrieved_chunks = hybrid_search(
+            query_str,
+            top_n=request_data.top_k,
+        )
+
+        # 4. Generate the RAG response.
         response_data = generate_rag_response(
-            request.query,
+            query_str,
             retrieved_chunks,
         )
 
-        return {
-            "query": request.query,
+        full_response = {
+            "query": query_str,
             **response_data,
+            "cached": False,
         }
+
+        # 5. Store the response for future identical queries.
+        set_cached_response(
+            query_str,
+            request_data.top_k,
+            full_response,
+        )
+
+        return full_response
 
     except Exception as e:
         raise HTTPException(
