@@ -1,0 +1,38 @@
+
+[
+  {
+    "question": "Who won the Northstar Cup?",
+    "expected_pages": [1],
+    "expected_keywords": ["Blue United", "Northstar Cup"]
+  },
+  {
+    "question": "Who scored the winning goal and when?",
+    "expected_pages": [2],
+    "expected_keywords": ["Arjun Mehta", "78th minute"]
+  },
+  {
+    "question": "Who was the top scorer?",
+    "expected_pages": [2],
+    "expected_keywords": ["Leo Fernandes", "4 goals"]
+  },
+  {
+    "question": "Which team conceded the most goals?",
+    "expected_pages": [1, 2],
+    "expected_keywords": ["Golden FC", "7"]
+  },
+  {
+    "question": "What formation did Red City play?",
+    "expected_pages": [2],
+    "expected_keywords": ["4-3-3", "high-pressing"]
+  },
+  {
+    "question": "How many assists did Ethan Cole make?",
+    "expected_pages": [2],
+    "expected_keywords": ["Ethan Cole", "3 assists"]
+  },
+  {
+    "question": "What was the final score?",
+    "expected_pages": [1, 2],
+    "expected_keywords": ["Blue United", "2-1", "Red City"]
+  }
+]
